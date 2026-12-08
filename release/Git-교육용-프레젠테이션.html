@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Git 핵심 개념 | 인터랙티브 프레젠테이션</title>
+  <style>
+    :root {
+      font-family: "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      color: #1f2937;
+      background: #f5f7fc;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --ink: #1f2937;
+      --muted: #64748b;
+      --indigo: #1f2a7a;
+      --blue: #4662d8;
+      --teal: #159b9a;
+      --green: #2c9b73;
+      --orange: #e9934c;
+      --line: #dce3f0;
+      --paper: #fff;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      background:
+        radial-gradient(ellipse at 18% 0%, rgba(116, 140, 238, .12), transparent 34%),
+        radial-gradient(ellipse at 100% 80%, rgba(33, 169, 166, .08), transparent 30%),
+        #f5f7fc;
+    }
+    button { font: inherit; }
+    .app { width: 100%; height: 100%; display: grid; grid-template-rows: auto 1fr auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: clamp(18px, 3vw, 42px) clamp(22px, 5vw, 76px) 8px;
+      gap: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; color: var(--indigo); font-size: 15px; font-weight: 750; letter-spacing: .11em; }
+    .brand-mark { width: 29px; height: 29px; border-radius: 9px; display: grid; place-items: center; color: white; background: var(--indigo); box-shadow: 0 5px 15px #1f2a7a35; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .quiet-button {
+      border: 1px solid #dfe5f1; background: rgba(255,255,255,.66); color: #53617b;
+      border-radius: 999px; padding: 9px 14px; font-size: 15px; cursor: pointer;
+      transition: .2s ease;
+    }
+    .quiet-button:hover, .quiet-button:focus-visible { color: var(--indigo); border-color: #9da9d1; background: white; outline: none; }
+    .main { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 0 clamp(22px, 5vw, 76px); }
+    .heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 20px; padding: 10px 0 17px; }
+    .eyebrow { color: var(--blue); text-transform: uppercase; letter-spacing: .16em; font-weight: 750; font-size: 14px; margin-bottom: 7px; }
+    h1 { margin: 0; color: var(--ink); letter-spacing: -.045em; line-height: 1.12; font-size: clamp(32px, 3.8vw, 54px); font-weight: 740; }
+    .thesis { margin: 11px 0 0; max-width: 1050px; color: #46536b; font-size: clamp(18px, 1.5vw, 23px); line-height: 1.5; }
+    .step-chip { flex: none; padding: 10px 14px; border: 1px solid #e1e6f0; border-radius: 12px; background: #ffffffa8; color: var(--muted); font-size: 15px; white-space: nowrap; }
+    .stage {
+      min-height: 0; position: relative; overflow: hidden; border: 1px solid #e4e9f2;
+      border-radius: 23px; background: rgba(255,255,255,.72);
+      box-shadow: 0 18px 60px rgba(32, 49, 95, .075), 0 2px 6px rgba(32, 49, 95, .035);
+    }
+    .stage::before {
+      content: ""; pointer-events: none; position: absolute; inset: 0; opacity: .44;
+      background-image: radial-gradient(#c9d2e5 .75px, transparent .75px); background-size: 19px 19px;
+      mask-image: linear-gradient(135deg, #000 0%, transparent 76%);
+    }
+    .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .reveal { opacity: 0; transition: opacity .38s ease; }
+    .reveal.shown { opacity: 1; }
+    .svg-line { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .9s cubic-bezier(.22,.7,.25,1); }
+    .reveal.shown .svg-line { stroke-dashoffset: 0; }
+    .footer {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      padding: 15px clamp(22px, 5vw, 76px) clamp(18px, 2.5vh, 30px);
+      color: #596780; font-size: 15px;
+    }
+    .progress-wrap { display: flex; align-items: center; gap: 13px; min-width: 190px; }
+    .progress-track { width: min(18vw, 210px); height: 3px; border-radius: 5px; background: #dfe5f0; overflow: hidden; }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--indigo), #6b83ed); transition: width .4s ease; }
+    .controls { display: flex; align-items: center; gap: 9px; opacity: .2; transition: opacity .25s ease; }
+    .controls.controls-visible, .controls:focus-within { opacity: 1; }
+    .control-button {
+      width: 50px; height: 50px; border: 1px solid #dce3ef; border-radius: 50%;
+      display: grid; place-items: center; cursor: pointer; color: #4b5872; background: #ffffffc9;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+      font-size: 22px;
+    }
+    .control-button:hover { transform: translateY(-2px); background: white; box-shadow: 0 7px 17px #293c791c; }
+    .control-button.primary { width: 56px; height: 56px; border-color: var(--indigo); background: var(--indigo); color: white; box-shadow: 0 6px 16px #1f2a7a36; }
+    .control-button:disabled { opacity: .4; cursor: default; transform: none; box-shadow: none; }
+    .hint { margin-left: 8px; white-space: nowrap; font-size: 14px; }
+    .overlay { position: fixed; inset: 0; z-index: 4; display: none; background: #12204c35; backdrop-filter: blur(7px); }
+    .overlay.open { display: flex; justify-content: flex-end; }
+    .drawer { width: min(430px, 92vw); height: 100%; padding: 28px; overflow: auto; background: #fbfcff; box-shadow: -20px 0 60px #17234a25; animation: drawer-in .25s ease both; }
+    @keyframes drawer-in { from { transform: translateX(24px); opacity: .7; } to { transform: none; opacity: 1; } }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 23px; }
+    .drawer h2 { margin: 0; font-size: 26px; color: var(--indigo); letter-spacing: -.03em; }
+    .close-button { border: 0; border-radius: 50%; width: 36px; height: 36px; background: #edf0f8; cursor: pointer; color: #51607a; font-size: 18px; }
+    .notes-label { color: var(--blue); font-size: 13px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; margin: 22px 0 8px; }
+    .notes-copy { color: #46536b; font-size: 16px; line-height: 1.75; margin: 0; }
+    .notes-list { padding-left: 19px; color: #46536b; font-size: 15px; line-height: 1.7; }
+    .slide-list { display: grid; gap: 8px; }
+    .slide-link { text-align: left; padding: 12px 14px; border: 1px solid #e3e8f2; border-radius: 12px; color: #48566f; background: white; cursor: pointer; font-size: 16px; }
+    .slide-link.active { border-color: #aab5e3; background: #f0f2ff; color: var(--indigo); font-weight: 700; }
+    .slide-link span { display: inline-block; width: 38px; color: #8390a9; font-variant-numeric: tabular-nums; }
+    .toast { position: fixed; left: 50%; bottom: 86px; transform: translate(-50%, 10px); opacity: 0; pointer-events: none; background: #1e2d59; color: white; border-radius: 99px; padding: 10px 16px; font-size: 15px; transition: .25s; z-index: 3; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 720px) {
+      .topbar { padding-top: 16px; }
+      .heading { grid-template-columns: 1fr; gap: 10px; }
+      .step-chip { justify-self: start; }
+      .main { padding-inline: 14px; }
+      .stage { border-radius: 15px; }
+      .footer { padding-inline: 15px; }
+      .hint, .top-actions .quiet-button:not(:first-child) { display: none; }
+      .progress-wrap { min-width: 0; }
+      .progress-track { width: 15vw; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">G</span><span>GIT · THE BIG PICTURE</span></div>
+      <div class="top-actions">
+        <button class="quiet-button" id="slidesButton" type="button">슬라이드 목록</button>
+        <button class="quiet-button" id="notesButton" type="button">발표자 노트</button>
+        <button class="quiet-button" id="fullscreenButton" type="button">전체 화면 <span aria-hidden="true">F</span></button>
+      </div>
+    </header>
+    <main class="main">
+      <section class="heading" aria-live="polite">
+        <div>
+          <div class="eyebrow" id="eyebrow"></div>
+          <h1 id="title"></h1>
+          <p class="thesis" id="thesis"></p>
+        </div>
+        <div class="step-chip" id="stepChip"></div>
+      </section>
+      <section class="stage" aria-label="슬라이드 그래픽">
+        <div id="sceneMount"></div>
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="progress-wrap">
+        <span id="counter"></span>
+        <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress"></div></div>
+      </div>
+      <div class="controls" id="controls">
+          <button class="control-button" id="previousButton" type="button" aria-label="이전 단계">←</button>
+        <button class="control-button primary" id="nextButton" type="button" aria-label="다음 단계">→</button>
+        <span class="hint">← 이전&nbsp;&nbsp; Space / → 다음</span>
+      </div>
+    </footer>
+  </div>
+  <div class="overlay" id="overlay" aria-hidden="true"><aside class="drawer" id="drawer" aria-label="발표자 패널"></aside></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="liveStatus" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const C = { indigo: "#1f2a7a", blue: "#4662d8", teal: "#159b9a", green: "#2c9b73", orange: "#e9934c", ink: "#1f2937", muted: "#64748b", line: "#dce3f0", pale: "#f4f6fb", white: "#fff" };
+      const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+      const rev = (step, content, cls = "") => `<g class="reveal ${cls}" data-step="${step}">${content}</g>`;
+      const text = (x, y, value, size = 16, color = C.ink, weight = 500, anchor = "start") =>
+        `<text x="${x}" y="${y}" fill="${color}" font-size="${size <= 12 ? 20 : Math.max(24, Math.round(size * 1.5))}" font-weight="${weight}" text-anchor="${anchor}" font-family="Segoe UI, Malgun Gothic, sans-serif">${esc(value)}</text>`;
+      const line = (x1, y1, x2, y2, color = C.line, width = 3, dashed = false) =>
+        `<path class="svg-line" pathLength="1" d="M${x1} ${y1} L${x2} ${y2}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"${dashed ? ' stroke-dasharray="9 9"' : ""}/>`;
+      const curve = (d, color = C.teal, width = 4) =>
+        `<path class="svg-line" pathLength="1" d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const pill = (x, y, w, label, color, bg = "#fff") => {
+        const labelWidth = [...label].reduce((width, character) =>
+          width + (/[\u2e80-\u9fff\uac00-\ud7af]/i.test(character) ? 20 : 11), 0);
+        const pillWidth = Math.max(w, Math.ceil(labelWidth + 42));
+        return `<g><rect x="${x}" y="${y}" width="${pillWidth}" height="31" rx="15.5" fill="${bg}" stroke="${color}" stroke-opacity=".23"/><circle cx="${x + 14}" cy="${y + 15.5}" r="4" fill="${color}"/>${text(x + 25, y + 20, label, 12, color, 700)}</g>`;
+      };
+      const card = (x, y, w, h, title, subtitle, color = C.blue, icon = "▧") =>
+        `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="15" fill="${C.white}" stroke="#e1e7f1"/><rect x="${x}" y="${y}" width="5" height="${h}" rx="2.5" fill="${color}"/><text x="${x + 20}" y="${y + 29}" fill="${color}" font-size="20" font-weight="700">${esc(icon)}</text>${text(x + 45, y + 28, title, title.length > 7 ? 12 : 14, C.ink, 700)}${subtitle ? text(x + 20, y + h - 15, subtitle, 11, C.muted, 500) : ""}</g>`;
+      const commit = (x, y, label, color = C.indigo, caption = "") =>
+        `<g><circle cx="${x}" cy="${y}" r="11" fill="white" stroke="${color}" stroke-width="4"/><circle cx="${x}" cy="${y}" r="4" fill="${color}"/>${text(x, y - 22, label, 12, color, 700, "middle")}${caption ? text(x, y + 31, caption, 10, C.muted, 500, "middle") : ""}</g>`;
+      const folder = (x, y, title, branch, color, active = true) =>
+        `<g><rect x="${x}" y="${y + 7}" width="250" height="144" rx="16" fill="${active ? "#fff" : "#f8f9fc"}" stroke="${active ? "#dce3ef" : "#e5e9f0"}"/><path d="M${x + 20} ${y + 39}v-14q0-5 5-5h40l12 12h38q5 0 5 5v4" fill="${active ? "#eef1ff" : "#f0f2f6"}" stroke="${active ? "#cbd3f4" : "#dce1ea"}"/>${pill(x + 18, y + 55, 140, branch, color, "#fff")}${text(x + 20, y + 120, title, 14, C.ink, 700)}<rect x="${x + 200}" y="${y + 93}" width="43" height="35" rx="7" fill="${active ? "#eef1ff" : "#f1f3f7"}" stroke="${active ? "#d7def7" : "#e1e5eb"}"/><path d="M${x + 210} ${y + 103}h23M${x + 210} ${y + 110}h23M${x + 210} ${y + 117}h15" stroke="${color}" stroke-width="2" stroke-linecap="round"/></g>`;
+      const shell = (content) => `<svg class="scene" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Git 개념 시각화">${content}</svg>`;
+      const smallLabel = (x, y, value) => text(x, y, value, 11, C.muted, 700);
+      const slides = [
+        {
+          title: "Git과 GitHub, 서로 다른 역할", kicker: "01 · 저장과 협업", thesis: "Git은 내 컴퓨터에서 변경 이력을 관리하고, GitHub는 저장소를 온라인에서 공유하고 협업하는 서비스입니다.",
+          steps: ["프로젝트가 내 컴퓨터에 있습니다.", "파일을 바꾸면 작업 내용이 달라집니다.", "Git은 변경 이력을 로컬에 기록합니다.", "GitHub는 저장소를 온라인에 보관합니다.", "두 저장소는 필요할 때 연결하고 동기화합니다."],
+          note: "Git은 분산 버전 관리 시스템이고 GitHub는 Git 저장소를 호스팅하는 협업 플랫폼입니다. GitHub 계정이나 인터넷 없이도 로컬 Git의 기록과 브랜치를 사용할 수 있습니다.",
+          confuse: "Git과 GitHub는 같은 프로그램이 아닙니다. GitHub에 올리기 전에도 커밋은 내 컴퓨터에 남습니다.",
+          practice: "Copilot 앱에서 저장소와 작업 공간이 어떻게 보이는지 연결해 소개합니다.",
+          render: s => shell(`
+            ${rev(0, `<rect x="95" y="130" width="430" height="350" rx="27" fill="#fff" stroke="#dce3ef"/><rect x="118" y="155" width="384" height="274" rx="12" fill="#f3f5fb" stroke="#e4e8f0"/><rect x="250" y="447" width="120" height="8" rx="4" fill="#cbd3e1"/><path d="M226 457h168l22 18H204z" fill="#e1e6ef"/>${text(145, 202, "내 컴퓨터", 14, C.muted, 700)}${card(155, 236, 305, 126, "학교 홈페이지", "index.html · login.css · app.js", C.blue, "▤")}`)}
+            ${rev(1, `${card(180, 388, 232, 60, "login.css 수정", "로그인 화면의 색상 변경", C.orange, "✎")}`)}
+            ${rev(2, `<rect x="600" y="185" width="220" height="210" rx="25" fill="#f0f2ff" stroke="#cbd3f4" stroke-width="2"/>${text(710, 229, "GIT", 15, C.indigo, 800, "middle")}${text(710, 258, "변경 이력", 18, C.ink, 700, "middle")}${line(653, 310, 767, 310, "#9aa7d8", 3)}${commit(663, 310, "기록 1", C.indigo)}${commit(710, 310, "기록 2", C.indigo)}${commit(757, 310, "기록 3", C.indigo)}${text(710, 365, "내 컴퓨터 안에서 관리", 12, C.muted, 500, "middle")}`)}
+            ${rev(3, `<rect x="913" y="190" width="190" height="205" rx="20" fill="#fff" stroke="#dce3ef"/><circle cx="1008" cy="247" r="30" fill="#f0f2ff"/><path d="M991 247h34M1008 230v34" stroke="${C.indigo}" stroke-width="5" stroke-linecap="round"/>${text(1008, 302, "GitHub", 19, C.indigo, 750, "middle")}${text(1008, 328, "온라인 저장소", 12, C.muted, 500, "middle")}${text(1008, 355, "협업 · 검토 · 공유", 11, C.muted, 500, "middle")}`)}
+            ${rev(4, `${line(510, 250, 600, 250, C.blue, 4)}${line(820, 250, 913, 250, C.teal, 4)}${text(555, 232, "로컬", 11, C.blue, 700, "middle")}${text(866, 232, "Push / Pull", 11, C.teal, 700, "middle")}${text(710, 493, "Git은 GitHub 없이도 사용할 수 있어요.", 16, C.indigo, 700, "middle")}`)}
+          `)
+        },
+        {
+          title: "Commit은 변경을 기록합니다", kicker: "02 · 로컬 기록", thesis: "파일 저장과 커밋은 다릅니다. 선택한 변경 내용을 하나의 의미 있는 기록으로 남깁니다.",
+          steps: ["프로젝트 파일이 있습니다.", "로그인 화면을 수정합니다.", "수정된 파일을 확인합니다.", "기록할 변경만 선택합니다.", "커밋이 로컬 이력에 추가됩니다.", "작업을 나누어 반복 기록합니다."],
+          note: "커밋은 프로젝트의 특정 시점을 가리키는 스냅샷과 메타데이터를 로컬 저장소에 기록합니다. staging은 커밋에 포함할 변경을 고르는 영역으로 간단히 소개합니다.",
+          confuse: "Ctrl+S로 저장해도 Git 이력에 자동으로 커밋되지는 않습니다. 커밋은 선택한 변경을 기록하는 별도의 동작입니다.",
+          practice: "변경 파일을 살펴보고 커밋 메시지를 작성하는 흐름과 연결합니다.",
+          render: s => shell(`
+            ${rev(0, `${card(92, 176, 236, 112, "login.html", "학생 로그인 화면", C.blue, "▤")}${card(92, 311, 236, 112, "style.css", "공통 스타일", C.teal, "▤")}${pill(93, 120, 115, "프로젝트", C.indigo, "#fff")}`)}
+            ${rev(1, `${curve("M360 232 C420 232 410 173 475 173", C.orange, 3)}${card(462, 119, 234, 105, "로그인 버튼 추가", "login.html · 변경됨", C.orange, "✎")}${curve("M360 367 C420 367 410 354 475 354", C.orange, 3)}${card(462, 300, 234, 105, "색상과 여백 조정", "style.css · 변경됨", C.orange, "✎")}`)}
+            ${rev(2, `<rect x="437" y="96" width="282" height="335" rx="21" fill="none" stroke="${C.orange}" stroke-dasharray="7 7" stroke-width="2"/>${pill(483, 435, 190, "아직 커밋 전 변경사항", C.orange, "#fffaf5")}`)}
+            ${rev(3, `${curve("M710 266 C770 266 758 266 815 266", C.blue, 3)}${card(820, 180, 230, 76, "변경 선택", "스테이징", C.blue, "✓")}${card(820, 286, 230, 76, "Commit", "로컬에 변경 이력 저장", C.indigo, "●")}`)}
+            ${rev(4, `${line(807, 475, 1092, 475, C.indigo, 3)}${commit(832, 475, "초기 화면", C.indigo)}${commit(958, 475, "로그인 UI", C.indigo)}${text(1095, 481, "HEAD", 11, C.indigo, 700)}`)}
+            ${rev(5, `${commit(1080, 475, "검증 추가", C.teal)}${text(970, 539, "작은 단위로, 의미 있게 기록", 15, C.indigo, 700, "middle")}`)}
+          `)
+        },
+        {
+          title: "Push로 GitHub에 커밋을 보냅니다", kicker: "03 · 원격 공유", thesis: "Commit은 로컬 이력에 기록하고, Push는 그 커밋을 원격 저장소로 전송합니다.",
+          steps: ["로컬과 GitHub 저장소를 나란히 봅니다.", "로컬 브랜치에 커밋이 쌓입니다.", "원격은 아직 이전 이력입니다.", "Push가 새 커밋을 전송합니다.", "원격 브랜치가 최신 커밋을 가리킵니다.", "두 브랜치가 같은 이력을 갖게 됩니다."],
+          note: "Push는 현재 브랜치의 커밋을 원격 저장소로 전송하고 원격 브랜치 참조를 갱신합니다. 원격이 앞서 있거나 권한 문제가 있으면 Push가 거절될 수 있습니다.",
+          confuse: "커밋했다고 GitHub에 자동 업로드되지 않습니다. 로컬과 원격의 브랜치도 항상 자동으로 같아지는 것은 아닙니다.",
+          practice: "Copilot 작업 브랜치에 커밋한 뒤 원격 브랜치에 Push하는 동작을 짚습니다.",
+          render: s => shell(`
+            ${rev(0, `<rect x="77" y="125" width="460" height="365" rx="24" fill="#fff" stroke="#dfe5ef"/>${text(111, 165, "내 컴퓨터 · Local", 17, C.indigo, 750)}<rect x="663" y="125" width="460" height="365" rx="24" fill="#fff" stroke="#dfe5ef"/>${text(697, 165, "GitHub · Remote", 17, C.teal, 750)}`)}
+            ${rev(1, `${line(160, 300, 441, 300, C.indigo, 4)}${commit(176, 300, "기존", C.indigo)}${commit(276, 300, "UI", C.indigo)}${commit(376, 300, "로그인", C.indigo)}${commit(476, 300, "검증", C.indigo)}${pill(116, 386, 120, "main", C.indigo)}`)}
+            ${rev(2, `${line(746, 300, 927, 300, C.teal, 4)}${commit(762, 300, "기존", C.teal)}${commit(862, 300, "UI", C.teal)}${pill(710, 386, 150, "origin/main", C.teal)}${text(908, 305, "원격은 여기까지", 12, C.muted, 600)}`)}
+            ${rev(3, `${curve("M485 232 C570 162 656 162 739 232", C.blue, 5)}<path d="M727 224l16 8-7 16" fill="none" stroke="${C.blue}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>${pill(531, 171, 130, "PUSH", C.blue, "#f2f4ff")}`)}
+            ${rev(4, `${line(746, 300, 1027, 300, C.teal, 4)}${commit(962, 300, "로그인", C.teal)}${commit(1062, 300, "검증", C.teal)}${pill(708, 386, 150, "origin/main", C.teal)}`)}
+            ${rev(5, `<rect x="361" y="535" width="478" height="38" rx="19" fill="#e9f6f1"/>${text(600, 559, "이제 두 쪽이 같은 커밋을 가리켜요", 14, C.green, 700, "middle")}`)}
+          `)
+        },
+        {
+          title: "Issue는 할 일을 정리합니다", kicker: "04 · 작업 관리", thesis: "Issue는 요구사항과 문제를 기록해 팀이 함께 추적하는 GitHub의 협업 기능입니다.",
+          steps: ["학교 홈페이지 프로젝트를 시작합니다.", "필요한 기능을 발견합니다.", "요구사항을 Issue로 등록합니다.", "담당자와 라벨을 정리합니다.", "Issue를 작업의 출발점으로 삼습니다."],
+          note: "Issue는 Git 자체의 기능이 아니라 GitHub에서 제공하는 협업 기능입니다. Issue는 작업을 기록하고 추적하지만, 생성만으로 코드가 바뀌지는 않습니다.",
+          confuse: "Issue를 등록했다고 개발이 자동으로 시작되거나 파일이 수정되지는 않습니다.",
+          practice: "Issue 제목과 설명을 구체적으로 쓰고 작업을 작은 단위로 나누는 방법을 소개합니다.",
+          render: s => shell(`
+            ${rev(0, `${card(95, 169, 292, 210, "학교 홈페이지", "학생과 교직원이 사용하는 서비스", C.blue, "▤")}${text(105, 424, "프로젝트", 12, C.muted, 700)}`)}
+            ${rev(1, `${curve("M410 268 C465 268 460 268 512 268", C.orange, 3)}<rect x="510" y="143" width="270" height="237" rx="18" fill="#fffaf4" stroke="#f1d8bd"/><circle cx="552" cy="190" r="20" fill="#fff0df"/>${text(552, 196, "!", 17, C.orange, 800, "middle")}${text(587, 194, "요구사항", 12, C.orange, 750)}${text(540, 245, "학생 로그인 기능이", 17, C.ink, 700)}${text(540, 273, "필요하다", 17, C.ink, 700)}${text(540, 330, "무엇을 · 왜 · 언제까지", 11, C.muted, 600)}`)}
+            ${rev(2, `${curve("M785 268 C824 268 830 268 863 268", C.blue, 3)}<rect x="864" y="123" width="244" height="288" rx="18" fill="#fff" stroke="#dfe5ef"/><rect x="864" y="123" width="244" height="45" rx="18" fill="#f1f3ff"/><rect x="864" y="150" width="244" height="18" fill="#f1f3ff"/>${text(888, 151, "GITHUB ISSUE", 11, C.indigo, 800)}${text(888, 205, "#24", 12, C.muted, 600)}${text(888, 238, "학생 로그인 기능", 17, C.ink, 750)}${text(888, 271, "요구사항", 11, C.muted, 700)}${text(888, 296, "학생 로그인", 12, C.ink)}${text(888, 315, "안전한 접속", 12, C.ink)}`)}
+            ${rev(3, `${pill(888, 340, 82, "기능", C.blue, "#f4f6ff")}${pill(980, 340, 103, "담당자 지정", C.teal, "#f2fbfa")}`)}
+            ${rev(4, `${text(600, 489, "Issue는 코드를 바꾸지 않고, 해야 할 일을 함께 보이게 합니다.", 15, C.indigo, 700, "middle")}`)}
+          `)
+        },
+        {
+          title: "Branch는 개발 흐름을 나눕니다", kicker: "05 · 독립된 작업", thesis: "기존 이력을 바탕으로 새 개발 흐름을 만들면, main을 유지하면서 기능을 독립적으로 개발할 수 있습니다.",
+          steps: ["main 브랜치가 있습니다.", "기존 커밋이 시간순으로 쌓입니다.", "커밋에서 기능 브랜치를 분기합니다.", "feature/login에 새 커밋을 만듭니다.", "main은 기존 위치를 유지합니다.", "두 흐름은 각각 독립적으로 이어집니다."],
+          note: "브랜치는 커밋을 가리키는 이동 가능한 참조입니다. 새 브랜치를 만들 때 프로젝트 파일을 통째로 복제하는 것이 아니라, 현재 커밋에서 시작하는 새 이름을 만듭니다.",
+          confuse: "브랜치를 만든다고 새 폴더가 자동으로 생기지 않습니다. 별도 폴더에서 병행 작업하려면 Worktree를 사용할 수 있습니다.",
+          practice: "Copilot 앱에서 작업 브랜치와 워크트리가 어떻게 함께 사용되는지 다음 슬라이드로 연결합니다.",
+          render: s => shell(`
+            ${rev(0, `${text(114, 142, "COMMIT HISTORY", 11, C.muted, 800)}${line(170, 317, 1030, 317, C.indigo, 5)}${commit(185, 317, "초기", C.indigo, "프로젝트 시작")}`)}
+            ${rev(1, `${commit(380, 317, "화면", C.indigo, "홈페이지")}${commit(575, 317, "정리", C.indigo, "파일 구조")}${commit(770, 317, "기준", C.indigo, "현재 main")}${pill(913, 175, 112, "main", C.indigo, "#f0f2ff")}${line(770, 317, 963, 317, C.indigo, 3)}`)}
+            ${rev(2, `${curve("M770 317 C770 414 856 433 965 433", C.teal, 5)}${pill(911, 500, 180, "feature/login", C.teal, "#effbfa")}`)}
+            ${rev(3, `${line(965, 433, 1085, 433, C.teal, 4)}${commit(1080, 433, "로그인 UI", C.teal, "새 기능")}${text(845, 405, "독립된 작업", 11, C.teal, 700, "middle")}`)}
+            ${rev(4, `${line(770, 317, 1055, 317, C.indigo, 3)}${text(915, 285, "main은 그대로", 12, C.indigo, 700, "middle")}`)}
+            ${rev(5, `${text(600, 546, "브랜치는 흐름의 이름 · 작업 폴더와는 다른 개념", 15, C.ink, 650, "middle")}`)}
+          `)
+        },
+        {
+          title: "Worktree는 별도의 작업 폴더입니다", kicker: "06 · 병렬 작업 공간", thesis: "하나의 Git 저장소가 이력을 공유하면서, 서로 다른 브랜치를 별도 폴더에서 동시에 작업할 수 있습니다.",
+          steps: ["저장소와 현재 작업 폴더를 봅니다.", "원본 폴더는 main을 사용합니다.", "feature/login용 Worktree를 만듭니다.", "새 브랜치의 폴더가 별도로 생깁니다.", "두 폴더의 파일은 서로 독립적입니다.", "두 작업 공간은 저장소 이력을 공유합니다.", "Copilot 세션을 각각의 Worktree에 연결합니다."],
+          note: "Worktree는 Git 저장소 하나에 연결된 별도의 working tree(작업 트리)와 폴더입니다. 각 작업 공간은 다른 브랜치를 체크아웃할 수 있으며, 저장소의 객체와 이력은 공유합니다.",
+          confuse: "Branch는 이력에서 커밋을 가리키는 이름이고 Worktree는 실제 파일이 놓이는 작업 공간입니다. 보통 같은 로컬 브랜치를 동시에 여러 Worktree에서 체크아웃하지 않습니다.",
+          practice: "Copilot 앱에서 세션마다 작업 공간을 분리하면 한 작업이 다른 파일 상태에 영향을 덜 주는 점을 설명합니다.",
+          render: s => shell(`
+            ${rev(0, `<rect x="425" y="94" width="350" height="422" rx="26" fill="#f0f2ff" stroke="#cbd3f4" stroke-width="2"/>${text(600, 132, "하나의 Git 저장소", 16, C.indigo, 750, "middle")}${text(600, 158, "공유되는 커밋 이력", 11, C.muted, 500, "middle")}`)}
+            ${rev(1, `${folder(94, 210, "원본 폴더", "main", C.indigo)}${line(344, 280, 425, 280, C.indigo, 3)}`)}
+            ${rev(2, `${curve("M600 193 C600 228 600 238 600 268", C.teal, 4)}${pill(497, 204, 207, "새 Worktree 만들기", C.teal, "#fff")}`)}
+            ${rev(3, `${folder(856, 210, "기능 작업", "feature/login", C.teal)}${line(775, 280, 856, 280, C.teal, 3)}`)}
+            ${rev(4, `${card(111, 397, 214, 72, "main 파일", "안정된 홈페이지", C.indigo, "▤")}${card(876, 397, 214, 72, "작업 중인 파일", "로그인 기능 수정", C.teal, "✎")}`)}
+            ${rev(5, `${curve("M380 480 C420 542 780 542 820 480", C.blue, 3)}${pill(484, 507, 232, "이력과 객체는 공유", C.blue, "#f2f4ff")}`)}
+            ${rev(6, `<circle cx="209" cy="179" r="21" fill="#e8ecff"/>${text(209, 184, "AI", 10, C.indigo, 800, "middle")}<circle cx="971" cy="179" r="21" fill="#e5f7f5"/>${text(971, 184, "AI", 10, C.teal, 800, "middle")}${text(209, 149, "Copilot 세션 A", 11, C.indigo, 700, "middle")}${text(971, 149, "Copilot 세션 B", 11, C.teal, 700, "middle")}${text(600, 585, "Branch = 이력의 갈래     ·     Worktree = 실제 작업 폴더", 14, C.ink, 700, "middle")}`)}
+          `)
+        },
+        {
+          title: "개발하고, Commit하고, Push합니다", kicker: "07 · 작업 결과 공유", thesis: "분리된 작업 공간에서 파일을 바꾸고, 의미 있는 커밋을 만든 뒤 GitHub 원격 브랜치에 공유합니다.",
+          steps: ["feature/login 작업 폴더를 엽니다.", "Copilot이 로그인 기능을 구현합니다.", "파일 내용이 수정됩니다.", "바뀐 파일을 검토합니다.", "Commit으로 작업을 로컬에 기록합니다.", "Push로 GitHub 브랜치에 올립니다.", "원격에서 작업 결과를 확인합니다."],
+          note: "AI 에이전트가 실제로 작업하는 동작은 Copilot 앱의 기능이며, Commit과 Push는 Git의 동작입니다. 결과를 확인하고 필요한 경우 직접 수정하거나 검토할 수 있습니다.",
+          confuse: "Copilot의 작업 완료와 Push는 같은 사건이 아닙니다. 변경 사항은 로컬 작업 공간에 남아 있을 수 있고, 커밋과 Push가 별도로 필요합니다.",
+          practice: "실습에서는 작업 전후의 파일 변경을 검토하고, 커밋 메시지와 원격 브랜치를 확인합니다.",
+          render: s => shell(`
+            ${rev(0, `${folder(100, 177, "로그인 작업", "feature/login", C.teal)}${text(225, 146, "작업 브랜치", 12, C.muted, 700, "middle")}`)}
+            ${rev(1, `${circleIcon(489, 247, "AI", C.indigo)}${text(489, 295, "Copilot", 14, C.indigo, 750, "middle")}${curve("M350 270 C393 270 418 270 459 270", C.blue, 3)}${card(620, 183, 245, 82, "로그인 화면 구현", "폼 · 검증 · 오류 안내", C.blue, "✦")}`)}
+            ${rev(2, `${curve("M612 270 C572 330 551 350 517 350", C.orange, 3)}${card(395, 350, 240, 70, "login.html", "수정됨", C.orange, "✎")}${card(660, 350, 240, 70, "auth.js", "새 파일", C.orange, "+")}`)}
+            ${rev(3, `${pill(418, 445, 174, "변경 내용 검토", C.orange, "#fff8f0")}${text(671, 465, "원하는 변경인지 확인", 12, C.muted, 600)}`)}
+            ${rev(4, `${line(168, 535, 515, 535, C.indigo, 3)}${commit(185, 535, "기존", C.indigo)}${commit(490, 535, "로그인", C.indigo)}${pill(238, 551, 148, "로컬 Commit", C.indigo, "#f1f3ff")}`)}
+            ${rev(5, `${curve("M530 513 C650 475 748 475 870 513", C.teal, 4)}<path d="M858 506l15 7-10 14" fill="none" stroke="${C.teal}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>${pill(623, 476, 120, "Push", C.teal, "#effaf8")}`)}
+            ${rev(6, `${card(921, 176, 190, 112, "GitHub", "feature/login 최신", C.teal, "◉")}${text(1016, 335, "원격 브랜치에 공유 완료", 12, C.green, 700, "middle")}`)}
+          `)
+        },
+        {
+          title: "Pull Request는 검토를 요청합니다", kicker: "08 · 변경 검토", thesis: "feature/login의 변경을 main에 반영해 달라고 제안하고, 병합 전에 함께 검토하는 과정입니다.",
+          steps: ["main과 기능 브랜치가 분리되어 있습니다.", "feature/login에 변경 커밋이 있습니다.", "feature/login에서 main으로 PR을 엽니다.", "변경 파일과 차이를 확인합니다.", "팀이 코드와 동작을 검토합니다.", "승인되면 병합 가능한 상태가 됩니다."],
+          note: "Pull Request는 GitHub 등 협업 플랫폼에서 변경을 제안하고 검토하는 기능입니다. 일반적으로 PR을 열었다고 자동으로 병합되는 것은 아닙니다.",
+          confuse: "PR은 Merge 자체가 아닙니다. 검토와 조건 확인이 끝난 뒤 별도로 병합합니다.",
+          practice: "PR 제목, 설명, 변경 파일, 리뷰 요청이 협업의 맥락을 제공한다는 점을 설명합니다.",
+          render: s => shell(`
+            ${rev(0, `${pill(125, 142, 100, "main", C.indigo, "#f1f3ff")}${pill(853, 142, 180, "feature/login", C.teal, "#effaf8")}${line(170, 293, 400, 293, C.indigo, 4)}${commit(185, 293, "기존", C.indigo)}${commit(378, 293, "홈", C.indigo)}`)}
+            ${rev(1, `${curve("M378 293 C493 395 611 395 724 293", C.teal, 4)}${commit(719, 293, "로그인", C.teal)}${commit(865, 293, "검증", C.teal)}${line(719, 293, 872, 293, C.teal, 3)}`)}
+            ${rev(2, `<rect x="433" y="129" width="334" height="103" rx="17" fill="#fff" stroke="#dce3ef"/><circle cx="474" cy="180" r="18" fill="#edf8f7"/>${text(474, 185, "↗", 18, C.teal, 700, "middle")}${text(510, 170, "Pull Request", 16, C.ink, 750)}${text(510, 194, "feature/login → main", 12, C.muted, 600)}${line(587, 232, 587, 253, C.blue, 3)}`)}
+            ${rev(3, `${card(401, 252, 372, 112, "변경 파일 2개", "login.html  +24 −3     ·     auth.js  +18", C.blue, "▤")}${pill(515, 376, 144, "변경 내용 확인", C.blue, "#f3f5ff")}`)}
+            ${rev(4, `<circle cx="527" cy="455" r="23" fill="#f0f2ff"/>${text(527, 460, "A", 12, C.indigo, 800, "middle")}<circle cx="600" cy="455" r="23" fill="#e7f6f1"/>${text(600, 460, "B", 12, C.green, 800, "middle")}<circle cx="673" cy="455" r="23" fill="#fff2e4"/>${text(673, 460, "C", 12, C.orange, 800, "middle")}${text(600, 501, "리뷰 · 질문 · 수정 제안", 13, C.muted, 650, "middle")}`)}
+            ${rev(5, `<rect x="471" y="530" width="258" height="42" rx="21" fill="#eaf7f1"/>${text(600, 557, "검토 완료 · 병합 가능", 14, C.green, 750, "middle")}`)}
+          `)
+        },
+        {
+          title: "Merge는 개발 흐름을 통합합니다", kicker: "09 · 기능 합치기", thesis: "검토된 기능 브랜치의 변경을 main에 통합하면, main에서 기능을 함께 사용할 수 있습니다.",
+          steps: ["main과 기능 브랜치가 나뉘어 있습니다.", "각 흐름에 서로 다른 커밋이 있습니다.", "Merge를 시작합니다.", "두 이력이 병합 커밋으로 연결됩니다.", "main에서 기능이 반영됩니다.", "같은 부분을 바꾼 경우 충돌을 해결합니다."],
+          note: "이 예시는 Merge Commit을 보여줍니다. Git은 Fast-forward와 Squash 등 여러 통합 방식을 제공하며, 선택한 방식에 따라 이력 모양이 달라집니다.",
+          confuse: "Merge Conflict는 같은 파일의 겹치는 부분을 양쪽에서 다르게 수정했을 때 발생할 수 있습니다. 충돌을 해결하고 결과를 다시 커밋해야 합니다.",
+          practice: "병합 방식과 브랜치 삭제는 팀 정책에 따라 다르며, 기능 브랜치 삭제는 선택 사항입니다.",
+          render: s => shell(`
+            ${rev(0, `${line(145, 273, 520, 273, C.indigo, 4)}${commit(160, 273, "기존", C.indigo)}${commit(300, 273, "화면", C.indigo)}${curve("M300 273 C300 407 419 407 520 407", C.teal, 4)}${commit(430, 407, "로그인", C.teal)}${line(430, 407, 520, 407, C.teal, 3)}${pill(117, 184, 96, "main", C.indigo, "#f1f3ff")}${pill(117, 443, 180, "feature/login", C.teal, "#effaf8")}`)}
+            ${rev(1, `${commit(520, 273, "설정", C.indigo)}${line(520, 273, 741, 273, C.indigo, 3)}${commit(520, 407, "검증", C.teal)}${line(520, 407, 690, 407, C.teal, 3)}${commit(681, 407, "완료", C.teal)}`)}
+            ${rev(2, `${curve("M681 407 C739 407 741 340 805 340", C.blue, 4)}${curve("M741 273 C776 273 779 315 805 330", C.indigo, 4)}${pill(690, 213, 94, "MERGE", C.blue, "#f3f5ff")}`)}
+            ${rev(3, `${commit(820, 337, "병합", C.blue)}${line(820, 337, 1040, 337, C.indigo, 4)}${commit(1032, 337, "통합", C.indigo)}`)}
+            ${rev(4, `${pill(970, 390, 105, "main", C.indigo, "#f1f3ff")}${text(914, 460, "main에 로그인 기능 반영", 13, C.green, 700, "middle")}`)}
+            ${rev(5, `<rect x="342" y="490" width="516" height="67" rx="16" fill="#fff8ef" stroke="#f1ddc5"/>${text(368, 518, "충돌 가능", 12, C.orange, 750)}${text(368, 542, "같은 부분을 다르게 수정하면 사람이 내용을 정리합니다.", 13, C.ink, 600)}`)}
+          `)
+        },
+        {
+          title: "하나의 기능이 사용자에게 도착하기까지", kicker: "10 · 전체 워크플로우", thesis: "Issue에서 시작한 작업은 Branch와 Worktree를 거쳐 검토되고, Merge되어 main에 도착합니다.",
+          steps: ["Git 저장소와 GitHub를 연결합니다.", "요구사항을 Issue로 기록합니다.", "main에서 기능 Branch를 만듭니다.", "별도 Worktree에서 개발합니다.", "Commit으로 변경을 기록합니다.", "Push로 원격 브랜치에 공유합니다.", "PR을 열어 검토를 요청합니다.", "검토 후 main에 Merge합니다.", "전체 흐름과 병렬 작업을 살펴봅니다."],
+          note: "현장에서는 모든 단계가 반드시 필요한 것은 아닙니다. Issue와 Worktree는 선택적인 협업 도구입니다. 마지막으로 각 단계의 역할과 결과물을 다시 연결합니다.",
+          confuse: "Issue와 Worktree는 Git의 필수 명령이 아닙니다. PR은 GitHub의 기능이며, Git은 로컬에서도 사용할 수 있습니다.",
+          practice: "Copilot 앱에서 각각의 Worktree에 서로 다른 에이전트 작업을 맡기고, 작업마다 PR로 검토하는 병렬 흐름을 보여줍니다.",
+          render: s => {
+            const xs = [92, 220, 350, 480, 610, 740, 870, 1000];
+            const labels = [["Issue", C.orange], ["Branch", C.indigo], ["Worktree", C.teal], ["개발", C.blue], ["Commit", C.indigo], ["Push", C.teal], ["PR", C.blue], ["Merge", C.green]];
+            const item = (i) => {
+              const [label, color] = labels[i];
+              return `<g><circle cx="${xs[i]}" cy="309" r="25" fill="white" stroke="${color}" stroke-width="3"/><circle cx="${xs[i]}" cy="309" r="7" fill="${color}"/>${text(xs[i], 358, label, 12, color, 750, "middle")}</g>`;
+            };
+            const parts = [];
+            parts.push(rev(0, `<rect x="62" y="183" width="1080" height="245" rx="25" fill="#fff" stroke="#e1e7f0"/>${text(96, 222, "학교 홈페이지 · 학생 로그인 기능", 15, C.ink, 700)}${pill(924, 198, 155, "Git + GitHub", C.indigo, "#f4f5ff")}`));
+            for (let i = 0; i < 7; i++) parts.push(rev(i + 1, `${line(xs[i], 309, xs[i + 1], 309, i >= 5 ? C.green : "#c5cede", 3)}${item(i)}${item(i + 1)}`));
+            parts.push(rev(8, `<rect x="236" y="465" width="728" height="68" rx="18" fill="#f0f3ff" stroke="#dbe1f7"/>${text(600, 493, "여러 Worktree에서 동시에 작업하고", 13, C.indigo, 700, "middle")}${text(600, 516, "각 결과를 별도의 PR로 검토해 통합할 수도 있어요.", 13, C.ink, 600, "middle")}`));
+            return shell(parts.join(""));
+          }
+        }
+      ];
+
+      function circleIcon(x, y, label, color) {
+        return `<circle cx="${x}" cy="${y}" r="31" fill="${color}"/><text x="${x}" y="${y + 5}" fill="white" font-size="13" font-weight="800" text-anchor="middle">${esc(label)}</text>`;
+      }
+
+      let slideIndex = 0;
+      let stepIndex = 0;
+      let renderedSlideIndex = -1;
+      let panel = "";
+      let hideTimer;
+      const $ = id => document.getElementById(id);
+      const controls = $("controls");
+      const sceneMount = $("sceneMount");
+
+      function render() {
+        const slide = slides[slideIndex];
+        $("eyebrow").textContent = slide.kicker;
+        $("title").textContent = slide.title;
+        $("thesis").textContent = slide.thesis;
+        if (renderedSlideIndex !== slideIndex) {
+          sceneMount.innerHTML = slide.render();
+          renderedSlideIndex = slideIndex;
+        }
+        $("counter").textContent = `${String(slideIndex + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+        $("stepChip").textContent = `단계 ${stepIndex + 1} / ${slide.steps.length}`;
+        $("progress").style.width = `${((slideIndex + (stepIndex + 1) / slide.steps.length) / slides.length) * 100}%`;
+        $("previousButton").disabled = slideIndex === 0 && stepIndex === 0;
+        $("nextButton").setAttribute("aria-label", slideIndex === slides.length - 1 && stepIndex === slide.steps.length - 1 ? "처음으로" : "다음 단계");
+        requestAnimationFrame(syncReveals);
+        $("liveStatus").textContent = `${slideIndex + 1}번째 슬라이드, ${stepIndex + 1}단계. ${slide.steps[stepIndex]}`;
+        if (panel) renderPanel();
+      }
+      function syncReveals() {
+        sceneMount.querySelectorAll(".reveal").forEach(el => el.classList.toggle("shown", Number(el.dataset.step) <= stepIndex));
+      }
+      function next() {
+        const slide = slides[slideIndex];
+        if (stepIndex < slide.steps.length - 1) stepIndex++;
+        else if (slideIndex < slides.length - 1) { slideIndex++; stepIndex = 0; }
+        else { slideIndex = 0; stepIndex = 0; toast("처음 슬라이드로 돌아갑니다"); }
+        render();
+      }
+      function previous() {
+        if (stepIndex > 0) stepIndex--;
+        else if (slideIndex > 0) { slideIndex--; stepIndex = slides[slideIndex].steps.length - 1; }
+        render();
+      }
+      function goToSlide(i) { slideIndex = Math.max(0, Math.min(slides.length - 1, i)); stepIndex = 0; render(); closePanel(); }
+      function toast(message) {
+        const el = $("toast"); el.textContent = message; el.classList.add("show");
+        clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove("show"), 1800);
+      }
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => toast("전체 화면을 시작할 수 없습니다"));
+        else document.exitFullscreen?.();
+      }
+      function openPanel(kind) { panel = kind; $("overlay").classList.add("open"); $("overlay").setAttribute("aria-hidden", "false"); renderPanel(); }
+      function closePanel() { panel = ""; $("overlay").classList.remove("open"); $("overlay").setAttribute("aria-hidden", "true"); }
+      function renderPanel() {
+        const slide = slides[slideIndex];
+        const drawer = $("drawer");
+        if (panel === "slides") {
+          drawer.innerHTML = `<div class="drawer-head"><h2>슬라이드 목록</h2><button class="close-button" data-close aria-label="닫기">×</button></div><div class="slide-list">${slides.map((item, i) => `<button class="slide-link ${i === slideIndex ? "active" : ""}" data-slide="${i}"><span>${String(i + 1).padStart(2, "0")}</span>${esc(item.title)}</button>`).join("")}</div>`;
+          drawer.querySelectorAll("[data-slide]").forEach(b => b.addEventListener("click", () => goToSlide(Number(b.dataset.slide))));
+        } else {
+          drawer.innerHTML = `<div class="drawer-head"><h2>발표자 노트</h2><button class="close-button" data-close aria-label="닫기">×</button></div><div class="notes-label">${esc(slide.kicker)}</div><p class="notes-copy">${esc(slide.note)}</p><div class="notes-label">단계별 설명</div><ol class="notes-list">${slide.steps.map((item, i) => `<li>${esc(item)}${i === stepIndex ? " <strong>← 현재 단계</strong>" : ""}</li>`).join("")}</ol><div class="notes-label">혼동하기 쉬운 점</div><p class="notes-copy">${esc(slide.confuse)}</p><div class="notes-label">실습 연결</div><p class="notes-copy">${esc(slide.practice)}</p>`;
+        }
+        drawer.querySelector("[data-close]")?.addEventListener("click", closePanel);
+      }
+      $("previousButton").addEventListener("click", previous);
+      $("nextButton").addEventListener("click", next);
+      $("fullscreenButton").addEventListener("click", toggleFullscreen);
+      $("slidesButton").addEventListener("click", () => openPanel("slides"));
+      $("notesButton").addEventListener("click", () => openPanel("notes"));
+      $("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closePanel(); });
+      document.addEventListener("keydown", e => {
+        if (panel) { if (e.key === "Escape") closePanel(); return; }
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); next(); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); previous(); }
+        else if (e.key.toLowerCase() === "f") toggleFullscreen();
+        else if (e.key === "Home") { slideIndex = 0; stepIndex = 0; render(); }
+        else if (e.key === "End") { slideIndex = slides.length - 1; stepIndex = slides[slideIndex].steps.length - 1; render(); }
+        else if (e.key.toLowerCase() === "n") openPanel("notes");
+        else if (e.key.toLowerCase() === "l") openPanel("slides");
+      });
+      document.addEventListener("mousemove", () => {
+        controls.classList.add("controls-visible");
+        clearTimeout(hideTimer); hideTimer = setTimeout(() => controls.classList.remove("controls-visible"), 1800);
+      });
+      document.addEventListener("fullscreenchange", () => $("fullscreenButton").innerHTML = document.fullscreenElement ? "전체 화면 종료 <span aria-hidden=\"true\">Esc</span>" : "전체 화면 <span aria-hidden=\"true\">F</span>");
+      render();
+    })();
+  </script>
+</body>
+</html>
